@@ -5,6 +5,7 @@ title: "CapWeave: Decentralized, Sender-Constrained Cryptographic Capability Del
 authors:
   - family-names: "Mandal"
     given-names: "Sushovan"
+    orcid: "https://orcid.org/0009-0007-6603-7833"
 repository-code: "https://github.com/sushovan-gh/cap-weave"
 url: "https://github.com/sushovan-gh/cap-weave"
 license: MIT
