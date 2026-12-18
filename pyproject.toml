@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capweave"
-version = "0.1.0"
+version = "0.1.1"
 description = "Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade-Revocation Engine for Multi-Agent AI Systems"
 readme = "README.md"
 license = {text = "MIT"}

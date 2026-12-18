@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/sushovan-gh/cap-weave"
 url: "https://github.com/sushovan-gh/cap-weave"
 license: MIT
-version: "0.1.0"
+version: "0.1.1"
 date-released: "2026-12-17"
 doi: 10.5281/zenodo.25366169
 abstract: "Decentralized, sender-constrained Ed25519 capability delegation, blinded caveats, CISA separation of duties, and subtree cascade revocation for multi-agent AI systems."
