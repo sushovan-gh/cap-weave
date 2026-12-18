@@ -1,0 +1,259 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={CapWeave: Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade Revocation for Multi-Agent AI Systems},
+  pdfauthor={Sushovan Mandal}
+}
+
+\graphicspath{{../figures/}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{invariant}{Invariant}
+\newtheorem{definition}{Definition}
+
+\begin{document}
+
+\title{CapWeave: Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade Revocation for Multi-Agent AI Systems}
+
+\author{\IEEEauthorblockN{Sushovan Mandal}
+\IEEEauthorblockA{Independent Researcher\\
+\texttt{https://github.com/sushovan-gh/cap-weave}}}
+
+\maketitle
+
+\begin{abstract}
+Multi-agent artificial intelligence systems increasingly delegate authority across directed acyclic graphs (DAGs) of orchestrators, retrieval workers, and tool-invoking actuators. Existing authorization mechanisms (including static RBAC, bearer OAuth/JWT tokens, and unblinded capability chains) suffer from five compounding vulnerabilities in multi-agent DAGs: (i) off-workload replay of stolen bearer tokens, (ii) budget duplication across parallel fan-out branches, (iii) violation of separation-of-duties (SoD) role invariants, (iv) delayed or incomplete revocation of compromised descendant subtrees, and (v) plaintext caveat leakage into large language model (LLM) prompts and telemetry logs.
+
+We present \textbf{CapWeave}, a decentralized, offline-verifiable cryptographic capability delegation and cascade-revocation engine for multi-agent AI systems. CapWeave combines Ed25519 signature-chained capability tokens with five co-designed security primitives: (1) holder-of-key Proof-of-Possession (PoP) request binding, (2) salted SHA-256 blinded caveat commitments with selective out-of-band disclosure, (3) CISA-aligned \texttt{orchestrator}/\texttt{reader}/\texttt{actuator} separation-of-duties enforcement, (4) signed \texttt{BudgetSplitManifest} proofs ensuring cross-branch conservation ($\sum_i b_i \le B_{\text{parent}}$) under DAG fan-out, and (5) compact signed Revocation Epoch Lists (RELs) achieving $O(d)$ offline subtree cascade revocation. We evaluate CapWeave on \textbf{WeaveSecBench}, a reproducible suite of 480 paired attack/benign multi-hop DAG scenarios across eight threat classes. CapWeave achieves \textbf{100.00\%} Attack Block Rate (240/240) with \textbf{0.00\%} False-Positive Rate and \textbf{0.00\%} plaintext caveat leakage, compared to 0.00\%, 18.75\%, and 37.50\% ABR for static RBAC, bearer JWTs, and attenuated bearer chains, respectively, while adding only \textbf{937.8\,$\mu$s} median verification latency at depth 4 and a constant \textbf{233-byte} cascade REL across subtrees of up to 1,000 agents.
+\end{abstract}
+
+\begin{IEEEkeywords}
+multi-agent AI security, capability-based authorization, cryptographic delegation, proof of possession, cascade revocation, separation of duties
+\end{IEEEkeywords}
+
+\section{Introduction}
+Autonomous multi-agent architectures decompose complex enterprise and analytical workflows into dynamic delegation graphs: a root orchestrator spawns specialized sub-orchestrators, database readers, and API actuators across Model Context Protocol (MCP) servers, SQL warehouses, and REST endpoints. Because agents process untrusted external data, prompt injection and confused-deputy attacks can hijack intermediate nodes and abuse any ambient or delegated credentials they hold~\cite{nist_ai_600_1,debenedetti2026camel}.
+
+Recent national cybersecurity guidance underscores that legacy identity models cannot govern autonomous delegation. NIST's October 2026 \emph{Design Tenets for Agent Identity Management Systems}~\cite{nist_agent_tenets_2026} (and NCCoE's agent identity concept paper~\cite{nist_nccoe_agent_id_2026}) call for cryptographically verifiable agent identity, scope-attenuated delegation, zero standing privilege, deterministic policy separation from model reasoning, and immutable audit logging. In parallel, CISA and Five Eyes partners' \emph{Careful Adoption of Agentic AI Services}~\cite{cisa_agentic_2026} explicitly recommends enforcing separation of duties across distinct \emph{Orchestrator}, \emph{Reader}, and \emph{Actuator} roles with strict delegation boundaries.
+
+Despite this consensus, deploying cryptographic authorization across multi-hop agent DAGs exposes five structural gaps that prior systems address only in isolation:
+\begin{enumerate}
+  \item \textbf{Bearer Token Theft and Confused-Deputy Replay.} If an agent's capability token leaks through a prompt trace, log, or compromised worker, any off-workload adversary can replay it unless invocations are cryptographically bound to the leaf holder's private key and exact request arguments.
+  \item \textbf{DAG Fan-Out Budget Amplification.} Standard monotonic attenuation ($b_{\text{child}} \le B_{\text{parent}}$) checks each chain independently. A compromised parent with a \$100 spend cap can fan out to $k$ children each holding \$100, amplifying total spend to $k \times \$100$.
+  \item \textbf{Role Escalation and Self-Actuation.} Without a formal transition matrix, an \texttt{orchestrator} can invoke side-effecting tools directly, or a \texttt{reader} exposed to untrusted data can pivot to an \texttt{actuator}.
+  \item \textbf{Zombie Subtrees After Compromise.} Revoking a single leaf token fails to halt sibling or descendant agents spawned by a compromised intermediate orchestrator; enumerating all $N$ descendants incurs $O(N)$ revocation state.
+  \item \textbf{Plaintext Caveat Leakage.} Embedding policy caveats (e.g., tenant IDs, customer filters, spend thresholds) in plaintext inside JWTs or macaroons leaks sensitive metadata into LLM context windows and audit logs.
+\end{enumerate}
+
+\noindent\textbf{Contributions.} We design, implement, and evaluate \textbf{CapWeave}, an open-source, pure-Python cryptographic capability engine addressing all five gaps simultaneously:
+\begin{itemize}
+  \item \textbf{Unified Cryptographic Protocol (Section~\ref{sec:design}).} Ed25519 signature-chained tokens with offline verification, RFC~9449-inspired holder-of-key PoP proofs, salted SHA-256 blinded caveat commitments, CISA SoD role invariants, signed \texttt{BudgetSplitManifest} DAG conservation proofs, and signed Revocation Epoch Lists (RELs) for $O(d)$ subtree cascade revocation.
+  \item \textbf{Model-Independent PEP Middleware (Section~\ref{sec:impl}).} Drop-in Policy Enforcement Points for MCP tool servers, real DuckDB SQL endpoints, and REST APIs backed by SHA-256 hash-chained tamper-evident audit logs.
+  \item \textbf{WeaveSecBench Evaluation (Section~\ref{sec:eval}).} A reproducible 480-scenario/system benchmark across eight threat classes comparing CapWeave against static RBAC, bearer JWTs, and attenuated bearer chains, demonstrating 100.00\% ABR, 0.00\% FPR, 0.00\% caveat leakage, sub-millisecond verification at depth 4, and 52.5$\times$ smaller revocation payloads at $N=1{,}000$.
+\end{itemize}
+
+\section{Threat Model and Security Goals}
+We consider a multi-agent DAG rooted at a trusted Root Authority ($\mathcal{R}$) with Ed25519 keypair $(sk_{\mathcal{R}}, pk_{\mathcal{R}})$. Model-independent Policy Enforcement Points (PEPs) protect MCP tools, SQL engines, and REST services and hold only $pk_{\mathcal{R}}$ plus the latest signed REL.
+
+\noindent\textbf{Adversary Capabilities.} An adversary may compromise any subset of intermediate or leaf agents (via prompt injection, tool poisoning, or memory exfiltration), observe wire/prompt capability tokens, collude across fan-out branches, forge delegation links, replay captured proofs, substitute request arguments, or attempt to roll back revocation lists. We assume standard Ed25519 unforgeability (EUF-CMA) and SHA-256 collision/preimage resistance, and that non-compromised agents protect their local Ed25519 private keys within workload isolation.
+
+\noindent\textbf{Security Goals.} CapWeave enforces five invariants deterministically outside the LLM reasoning loop:
+\begin{invariant}[Monotonic Attenuation]
+Every delegation hop $L_i \to L_{i+1}$ satisfies $S_{i+1} \sqsubseteq S_i$, $B_{i+1} \le B_i$, $t^{\text{exp}}_{i+1} \le t^{\text{exp}}_i$, $d_{i+1} < d_i$, and $C_i \subseteq C_{i+1}$ (no caveat stripping).
+\end{invariant}
+\begin{invariant}[Sender-Constrained Execution]
+No invocation succeeds without a fresh Ed25519 PoP signature by the leaf delegate's private key bound to $(H(\text{tok}), \text{method}, \text{resource}, H(\text{args}), \text{nonce}, ts)$ with single-use nonce tracking.
+\end{invariant}
+\begin{invariant}[CISA Separation of Duties]
+Role transitions follow $\texttt{orchestrator} \to \{\texttt{orchestrator}, \texttt{reader}, \texttt{actuator}\}$, $\texttt{reader} \to \{\texttt{reader}\}$, and $\texttt{actuator} \to \{\texttt{actuator}\}$; orchestrators cannot execute data-plane reads or mutations, readers cannot mutate, and actuators cannot escalate external sinks.
+\end{invariant}
+\begin{invariant}[Split-Safe DAG Budget Conservation]
+When node $u$ fans out to $k$ children, every child carries a slot index into a single signed \texttt{BudgetSplitManifest} satisfying $\sum_{j=1}^k b_j \le B_u$; unsplit fan-out and manifest equivocation are rejected.
+\end{invariant}
+\begin{invariant}[$O(d)$ Cascade Revocation \& Zero Caveat Leakage]
+Revoking any ancestor node ID $u$ in a signed REL immediately invalidates every descendant token containing $u$ in $O(d)$ time; wire tokens expose zero plaintext caveat keys or values.
+\end{invariant}
+
+\section{CapWeave Protocol Design}
+\label{sec:design}
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.85cm, inner sep=4pt},
+  root/.style={box, fill=blue!10, draw=blue!60!black},
+  agent/.style={box, fill=gray!10, draw=black!70},
+  pep/.style={box, fill=green!10, draw=green!50!black},
+  rel/.style={box, fill=red!10, draw=red!60!black},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+  \node[root] (R) at (0, 0) {Root Authority $\mathcal{R}$\\$(sk_{\mathcal{R}}, pk_{\mathcal{R}})$};
+  \node[agent] (O) at (4.5, 0) {Orchestrator $O$\\\texttt{role=orchestrator}};
+  \node[rel] (REL) at (0, -1.9) {Signed REL\\Epoch $e$, $O(1)$ bytes};
+  \node[agent] (W1) at (3.1, -1.9) {Worker $W_1$\\\texttt{role=reader}};
+  \node[agent] (W2) at (6.0, -1.9) {Worker $W_2$\\\texttt{role=actuator}};
+  \node[pep, minimum width=6.6cm] (PEP) at (4.2, -3.7) {Model-Independent PEP (MCP / DuckDB / REST)\\Offline Chain + PoP + Blinded Caveat + Budget + REL + Audit Log};
+
+  \draw[arr] (R) -- node[above, font=\scriptsize]{$L_0$} (O);
+  \draw[arr] (R) -- node[left, font=\scriptsize]{sign} (REL);
+  \draw[arr] (O) -- node[left, pos=0.45, font=\scriptsize]{$L_1$ (slot 0)} (W1);
+  \draw[arr] (O) -- node[right, pos=0.45, font=\scriptsize]{$L_1'$ (slot 1)} (W2);
+  \draw[arr, dashed, red!70!black] (REL) |- (PEP.west);
+  \draw[arr] (W1) -- node[left, font=\scriptsize]{Token + PoP} (W1 |- PEP.north);
+  \draw[arr] (W2) -- node[right, font=\scriptsize]{Token + PoP + Disclosure} (W2 |- PEP.north);
+\end{tikzpicture}%
+}
+\caption{CapWeave architecture: offline-verifiable Ed25519 delegation DAG with split-safe fan-out manifests, sender-constrained PoP, blinded caveat disclosures, and signed RELs.}
+\label{fig:arch}
+\end{figure}
+
+Figure~\ref{fig:arch} illustrates the CapWeave architecture. Each capability token $T = (L_0, L_1, \dots, L_d)$ is an ordered tuple of Ed25519-signed \texttt{DelegationLink} records.
+
+\subsection{Signature-Chained Delegation Links}
+Each link $L_i$ binds: a unique lineage identifier $\text{node\_id}_i$, parent pointer $\text{parent\_id}_i$, issuer and delegate public keys $(pk^{\text{iss}}_i, pk^{\text{del}}_i)$, CISA role $r_i \in \{\texttt{orchestrator}, \texttt{reader}, \texttt{actuator}\}$, lattice scope $S_i = (\text{resources}, \text{actions}, \text{max\_depth}, \text{allow\_external\_sink})$, quantitative effect budget $B_i = (\text{max\_rows}, \text{max\_writes}, \text{max\_spend\_usd}, \text{max\_calls})$, blinded caveat commitments $C_i$ with Merkle root $R^{\text{cav}}_i$, validity interval $[t^{\text{iss}}_i, t^{\text{exp}}_i]$, parent link digest $h_{i-1} = H(L_{i-1})$, optional split-manifest binding $(H(M), \text{slot})$, and Ed25519 signature $\sigma_i = \text{Sign}(sk^{\text{iss}}_i, \text{``capweave:link:v1''} \| \text{canon}(L_i))$.
+
+Offline verification requires only $pk_{\mathcal{R}}$ and the latest REL: it verifies $pk^{\text{iss}}_0 = pk_{\mathcal{R}}$, checks $pk^{\text{iss}}_i = pk^{\text{del}}_{i-1}$ and $h_{i-1} = H(L_{i-1})$ along the chain, rejects duplicate $\text{node\_id}$s (preventing cycles), and validates all Ed25519 signatures and monotonic policy predicates.
+
+\subsection{Sender-Constrained PoP Binding}
+Inspired by OAuth 2.0 DPoP~\cite{rfc9449_dpop}, every tool, SQL, or REST call includes a fresh \texttt{PoPProof}:
+\begin{multline}
+\pi = \text{Sign}_{sk^{\text{del}}_d}\!\bigl(\text{``capweave:pop:v1''} \| H(T) \\
+\| m \| \text{res} \| H(\text{args}) \| \eta \| ts\bigr)
+\end{multline}
+where $\eta$ is a 128-bit random nonce and $ts$ is the request timestamp. The PEP checks $\pi$ against $pk^{\text{del}}_d$, verifies freshness ($|t_{\text{now}} - ts| \le \Delta$), binds $(m, \text{res}, H(\text{args}))$ to the live request (blocking confused-deputy argument substitution), and inserts $\eta$ into its replay cache.
+
+\subsection{Blinded Caveat Commitments}
+Structured policy caveats $c = (\text{key}, \text{op}, \text{val})$ (supporting \texttt{eq}, \texttt{in}, \texttt{not\_in}, \texttt{startswith}, \texttt{lte}, \texttt{gte}) are never placed in plaintext inside $T$. Instead, the issuer generates a 128-bit random salt $s$ and commits:
+\begin{multline}
+\text{com}(c, s) = \text{SHA256}\bigl(\text{``capweave:caveat:v1''} \\
+\| s \| \text{canon}(c)\bigr)
+\end{multline}
+Only the sorted 64-hex commitments $C_i$ and their Merkle root $R^{\text{cav}}_i$ travel in wire/prompt tokens. Child links must satisfy $C_{i-1} \subseteq C_i$, making caveat stripping cryptographically detectable. At enforcement time, the caller supplies out-of-band disclosures $\{(c, s)\}$ directly to the PEP, which verifies $\text{com}(c, s) \in C_d$ and evaluates every predicate against the live request context.
+
+\subsection{Split-Safe DAG Fan-Out Budgets}
+To prevent fan-out budget duplication, an agent splitting its authority across $k$ children signs a \texttt{BudgetSplitManifest} $M = (\text{parent\_id}, H(L_{\text{parent}}), [b_0, \dots, b_{k-1}], \sigma_M)$ verifying $\sum_{j=0}^{k-1} b_j \le B_{\text{parent}}$. Each child link $j$ binds $(H(M), j)$ and must satisfy $B_{\text{child}, j} \le b_j$. At runtime, the PEP tracks seen children per $\text{parent\_id}$: if two distinct children share a parent without a common signed manifest (unsplit fan-out), present conflicting manifests (equivocation), or reuse the same slot index, the PEP denies the call immediately. Cumulative consumption is further accounted across all ancestor $\text{node\_id}$s in the lineage.
+
+\subsection{Instant Subtree Cascade Revocation}
+The Root Authority publishes compact signed \textbf{Revocation Epoch Lists}: $\text{REL}_e = (e, ts, \mathcal{V}_e, pk_{\mathcal{R}}, \sigma_{\text{REL}})$ where $e$ increments monotonically and $\mathcal{V}_e$ is a sorted list of revoked $\text{node\_id}$s. PEPs reject any REL with an invalid signature or $e < e_{\text{curr}}$ (blocking rollback). Checking whether a token of depth $d$ is revoked tests $\exists\, u \in \text{lineage}(T): u \in \mathcal{V}_e$ via hash-set lookup in $O(d)$ time. Revoking one intermediate orchestrator ID immediately invalidates its entire descendant subtree of arbitrary size $N$ with $O(1)$ REL growth.
+
+\section{Implementation and Artifact Availability}
+\label{sec:impl}
+CapWeave is implemented in pure Python (3.10+) using the \texttt{cryptography} library's Ed25519 and SHA-256 primitives, organized into six clean modules: \texttt{crypto.py} (canonical JSON, Ed25519 keypairs), \texttt{policy.py} (scope meet-semilattice, CISA SoD transition/action matrices, \texttt{EffectBudget}, \texttt{BudgetSplitManifest}), \texttt{revocation.py} (signed RELs and \texttt{RevocationAuthority}), \texttt{tokens.py} (blinded caveats, \texttt{CapabilityToken}, \texttt{attenuate}, \texttt{fan\_out}, \texttt{PoPProof}, offline verifier), \texttt{pep.py} (core PEP, \texttt{MCPToolPEP}, \texttt{DuckDBSQLPEP}, \texttt{RESTEndpointPEP}, and SHA-256 hash-chained \texttt{TamperEvidentAuditLog}), and \texttt{cli.py} (\texttt{keygen}, \texttt{mint}, \texttt{pop}, \texttt{verify}, \texttt{revoke}). In particular, \texttt{DuckDBSQLPEP} wraps live DuckDB connections to classify read/write statements, enforce blinded table allowlists, and bound exact returned rows against remaining \texttt{max\_rows} budgets.
+
+\noindent\textbf{Artifact Availability.} The complete open-source implementation and reproducible WeaveSecBench evaluation harness are available at \url{https://github.com/sushovan-gh/cap-weave}, distributed on PyPI as \texttt{capweave}, and permanently archived on Zenodo under Concept DOI \texttt{10.5281/zenodo.25366169}.
+
+\section{Evaluation: WeaveSecBench}
+\label{sec:eval}
+We build and execute \textbf{WeaveSecBench}, a reproducible benchmark comprising \textbf{480 paired multi-hop DAG scenarios per system} (30 attack + 30 benign scenarios across 8 threat classes; 1,920 total executed evaluations across 4 systems) on Linux (Python 3.13.5, DuckDB 2.0.1). We compare four real executable engines in the same harness:
+\begin{itemize}
+  \item \textbf{StaticRBAC}: Coarse workload-level role checks without delegation chains, PoP, budgets, or revocation.
+  \item \textbf{BearerJWT}: Ed25519-signed bearer JWTs with scope, expiration, per-token spend caps, and plaintext caveat claims, but no PoP, lineage, or fan-out conservation.
+  \item \textbf{AttenuatedNoPoP}: Macaroon/Biscuit-style Ed25519 delegation chains with monotonic scope/TTL attenuation and leaf-only revocation, but no PoP, CISA SoD, split-safe fan-out manifests, or blinded caveats.
+  \item \textbf{CapWeave}: Our full engine.
+\end{itemize}
+
+\subsection{Security Effectiveness}
+Table~\ref{tab:security} and Figure~\ref{fig:abr} summarize Attack Block Rate (ABR), False-Positive Rate (FPR), and plaintext caveat leakage across all 8 threat classes.
+
+\begin{table}[t]
+\centering
+\caption{WeaveSecBench aggregate security results (240 attack + 240 benign scenarios per system).}
+\label{tab:security}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{System} & \textbf{Blocked} & \textbf{ABR (\%)} & \textbf{FPR (\%)} & \textbf{Caveat Leak (\%)} \\
+\midrule
+StaticRBAC      & 0 / 240   & 0.00   & 0.00 & 100.00 \\
+BearerJWT       & 45 / 240  & 18.75  & 0.00 & 100.00 \\
+AttenuatedNoPoP & 90 / 240  & 37.50  & 0.00 & 100.00 \\
+\textbf{CapWeave} & \textbf{240 / 240} & \textbf{100.00} & \textbf{0.00} & \textbf{0.00} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_abr_heatmap.pdf}
+\caption{Per-threat Attack Block Rate (\%) across the 8 WeaveSecBench threat classes.}
+\label{fig:abr}
+\end{figure}
+
+StaticRBAC fails all 240 attacks (0.00\% ABR) because coarse workload roles cannot constrain delegated sub-agents. BearerJWT blocks direct scope escalation (T1) and expired tokens (half of T7), reaching 18.75\% ABR, but fails token theft/replay (T2), CISA SoD violations (T3), multi-hop laundering (T4), DAG fan-out amplification (T5), zombie subtrees (T6), child TTL extension (half of T7), and caveat leakage (T8). AttenuatedNoPoP additionally blocks multi-hop scope laundering (T4) and child TTL extension (T7), reaching 37.50\% ABR, but remains vulnerable to stolen bearer tokens (T2), SoD violations (T3), fan-out budget amplification (T5), intermediate-node revocation (T6), and plaintext caveat exposure (T8). \textbf{CapWeave blocks 240/240 attacks (100.00\% ABR) with 0/240 false positives (0.00\% FPR) and 0.00\% plaintext caveat leakage.}
+
+\subsection{Cryptographic Latency and Wire Overhead}
+Table~\ref{tab:perf} and Figure~\ref{fig:latency} report real measured latencies (300 iterations after warmup) for core primitives and full offline verification (chain + REL + PoP) across depths $d \in \{1, 2, 3, 4, 6, 8\}$.
+
+\begin{table}[t]
+\centering
+\caption{CapWeave cryptographic latency ($\mu$s) and wire token size (bytes).}
+\label{tab:perf}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Operation / Depth} & \textbf{Bytes} & \textbf{p50 ($\mu$s)} & \textbf{p95 ($\mu$s)} & \textbf{p99 ($\mu$s)} \\
+\midrule
+\texttt{mint\_root}      & ---   & 55.6   & 87.9   & 94.4   \\
+\texttt{attenuate}       & ---   & 82.0   & 133.0  & 142.3  \\
+\texttt{pop\_sign}       & ---   & 66.2   & 106.6  & 108.3  \\
+\midrule
+Verify depth $d=1$ (2 links) & 1,714 & 510.3  & 523.6  & 535.9  \\
+Verify depth $d=2$ (3 links) & 2,600 & 651.7  & 664.7  & 673.6  \\
+Verify depth $d=3$ (4 links) & 3,486 & 794.7  & 812.1  & 845.4  \\
+Verify depth $d=4$ (5 links) & 4,372 & 937.8  & 965.3  & 987.2  \\
+Verify depth $d=6$ (7 links) & 6,144 & 1,224.6 & 1,243.0 & 1,273.4 \\
+Verify depth $d=8$ (9 links) & 7,917 & 1,512.7 & 1,533.1 & 1,561.7 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_latency_depth.pdf}
+\caption{Offline chain + PoP verification latency ($\mu$s) and wire token size (KB) across delegation depths 1--8.}
+\label{fig:latency}
+\end{figure}
+
+Latency scales linearly at $\approx 143\,\mu$s per hop (one Ed25519 verification plus canonical hashing). At a typical multi-agent depth of $d=4$, end-to-end verification takes \textbf{0.94\,ms} (p50) and \textbf{0.99\,ms} (p99), over three orders of magnitude below typical 500--3,000\,ms LLM inference turns.
+
+\subsection{Subtree Cascade Revocation Scaling}
+Figure~\ref{fig:rev} measures cascade REL signing and offline rejection across subtree sizes $N \in \{10, 50, 100, 250, 500, 1{,}000\}$. Because revoking a single ancestor \texttt{node\_id} invalidates all $N$ descendants, CapWeave's cascade REL remains a constant \textbf{233 bytes} (signed in \textbf{47.9--62.1\,$\mu$s}), compared to \textbf{12,222 bytes} for flat leaf-list revocation at $N=1{,}000$ (\textbf{52.5$\times$ reduction}). Offline rejection per descendant remains constant at \textbf{114.1--115.5\,$\mu$s}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_revocation_scaling.pdf}
+\caption{Constant 233-byte Cascade REL vs.\ linear flat leaf-revocation REL across subtree sizes up to $N=1{,}000$.}
+\label{fig:rev}
+\end{figure}
+
+\section{Related Work}
+\label{sec:related}
+\noindent\textbf{Decentralized Capabilities and Sender-Constrained Tokens.} Macaroons~\cite{birgisson2014macaroons} pioneered HMAC-chained bearer credentials with contextual caveats, but rely on symmetric shared secrets (preventing offline third-party verification), expose plaintext caveats, and lack PoP binding. OAuth 2.0 DPoP (RFC~9449)~\cite{rfc9449_dpop} introduces public-key sender-constraining for single-hop HTTP tokens but does not support multi-hop attenuated delegation chains, DAG fan-out budgets, or subtree revocation. CapWeave synthesizes public-key Ed25519 delegation chains with DPoP-style per-request PoP and blinded caveats.
+
+\noindent\textbf{Agentic AI Security Architectures.} CaMeL~\cite{debenedetti2026camel} defeats prompt injection by separating control and data flows via dual LLMs and capability-tagged values within a single runtime. SAGA~\cite{syros2026saga} (NDSS 2026) introduces a centralized Provider governing registered agents with cryptographic one-time keys, whereas CapWeave enables fully decentralized, offline-verifiable multi-hop delegation without an online Provider in the data plane. CAPMAS~\cite{veski2026capmas} combines contrastive-learning semantic scoping with Macaroon tokens; CapWeave eliminates Macaroons' symmetric-key, bearer-theft, and plaintext-caveat limitations via Ed25519 PoP and salted SHA-256 commitments. DelegateGuard~\cite{trantruong2026delegateguard} enforces purpose-bound capabilities with cascading revocation via a reference monitor, and SubGrant provides offline chain narrowing verification; CapWeave advances this line by unifying offline chain verification, CISA SoD role invariants~\cite{cisa_agentic_2026}, split-safe DAG fan-out budget conservation, blinded caveats, and model-independent MCP/DuckDB/REST PEPs aligned with NIST's 2026 agent identity tenets~\cite{nist_agent_tenets_2026}.
+
+\section{Conclusion}
+CapWeave demonstrates that strong cryptographic governance for multi-agent AI systems (combining offline-verifiable Ed25519 delegation chains, sender-constrained PoP, zero-leakage blinded caveats, CISA separation of duties, split-safe DAG fan-out budgets, and $O(d)$ subtree cascade revocation) can be enforced deterministically outside the LLM loop with sub-millisecond overhead. On WeaveSecBench (480 scenarios/system), CapWeave achieves 100.00\% Attack Block Rate, 0.00\% False-Positive Rate, and 0.00\% caveat leakage, providing a practical open-source foundation for trustworthy autonomous agent deployments.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
