@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software or reference the accompanying paper, please cite it as below."
+type: software
+title: "CapWeave: Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade Revocation for Multi-Agent AI Systems"
+authors:
+  - family-names: "Mandal"
+    given-names: "Sushovan"
+repository-code: "https://github.com/sushovan-gh/cap-weave"
+url: "https://github.com/sushovan-gh/cap-weave"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-17"
+abstract: "Decentralized, sender-constrained Ed25519 capability delegation, blinded caveats, CISA separation of duties, and subtree cascade revocation for multi-agent AI systems."

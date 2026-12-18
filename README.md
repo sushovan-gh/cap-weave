@@ -59,3 +59,16 @@ The full technical paper is included in [`paper/main.tex`](paper/main.tex) and c
 ## License
 
 MIT License — Copyright (c) 2026 Sushovan Mandal.
+
+## Citation
+
+If you use this repository in your work, please cite:
+
+```bibtex
+@misc{mandal2026capweave,
+  author       = {Sushovan Mandal},
+  title        = {CapWeave: Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade Revocation for Multi-Agent AI Systems},
+  year         = {2026},
+  howpublished = {\url{https://github.com/sushovan-gh/cap-weave}}
+}
+```
