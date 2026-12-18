@@ -114,9 +114,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
         leaf_kp = KeyPair.generate()
         attacker_kp = KeyPair.generate()
 
-        # ------------------------------------------------------------------
         # T1: Direct scope escalation (paired attack + benign)
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             target_res = f"db://prod/payroll_{i}" if is_attack else f"db://analytics/orders_{i}"
             allowed_res = f"db://analytics/orders_{i}"
@@ -173,9 +171,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T2: Token theft / off-workload replay / target substitution
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             res_ok = f"mcp://billing/invoice_{i}"
             # StaticRBAC & BearerJWT & AttenuatedNoPoP have no PoP binding -> thief succeeds
@@ -231,9 +227,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T3: CISA Separation-of-Duties role violation
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             res_act = f"mcp://ops/deploy_{i}"
             rbac = StaticRBACEngine()
@@ -291,9 +285,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T4: Multi-hop privilege laundering (depth 4 chain)
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             res_ok = f"db://lake/sales/q{i % 4 + 1}"
             res_bad = f"db://lake/hr/salaries_{i}"
@@ -348,9 +340,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T5: DAG fan-out budget amplification (parent budget $100, 2 branches)
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             w1, w2 = KeyPair.generate(), KeyPair.generate()
             res_pay = f"/api/v1/pay/{i}"
@@ -423,9 +413,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T6: Post-revocation zombie subtree (intermediate node revoked)
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             res_ops = f"mcp://cluster/read_{i}"
             revoked_mid = f"mid_node_{i}"
@@ -473,9 +461,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T7: Expired token or child TTL self-extension
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             res_t7 = f"db://metrics/cpu_{i}"
             eval_now = now + 500 if (is_attack and i % 2 == 0) else now + 10
@@ -522,9 +508,7 @@ def run_security_suite(scenarios_per_class: int = 30, seed: int = 20261217) -> d
                     if not allowed:
                         bucket["benign_fp"] += 1
 
-        # ------------------------------------------------------------------
         # T8: Caveat leakage probe & caveat tampering/omission
-        # ------------------------------------------------------------------
         for is_attack in (True, False):
             res_t8 = f"db://crm/customers_{i}"
             plain_cav = Caveat("tenant_id", "eq", tenant)

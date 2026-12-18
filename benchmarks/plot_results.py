@@ -27,9 +27,7 @@ def main() -> None:
         "figure.dpi": 300,
     })
 
-    # ------------------------------------------------------------------
     # Figure 1: Attack Block Rate (%) Heatmap across 8 threat classes x 4 systems
-    # ------------------------------------------------------------------
     systems = ["StaticRBAC", "BearerJWT", "AttenuatedNoPoP", "CapWeave"]
     sys_labels = ["Static\nRBAC", "Bearer\nJWT", "Attenuated\n(No PoP)", "CapWeave\n(Ours)"]
     threats = [
@@ -66,9 +64,7 @@ def main() -> None:
     fig.savefig(fig_dir / "fig_abr_heatmap.png", bbox_inches="tight")
     plt.close(fig)
 
-    # ------------------------------------------------------------------
     # Figure 2: Verification Latency (p50/p95/p99) & Wire Token Size vs Depth
-    # ------------------------------------------------------------------
     ds = results["performance"]["depth_scaling"]
     depths = sorted(int(k) for k in ds.keys())
     p50 = [ds[str(d)]["p50_us"] for d in depths]
@@ -98,9 +94,7 @@ def main() -> None:
     fig.savefig(fig_dir / "fig_latency_depth.png", bbox_inches="tight")
     plt.close(fig)
 
-    # ------------------------------------------------------------------
     # Figure 3: Cascade REL Size vs Flat Leaf-Revocation REL Size
-    # ------------------------------------------------------------------
     rs = results["performance"]["revocation_scaling"]
     ns = sorted(int(k) for k in rs.keys())
     cascade_b = [rs[str(n)]["cascade_rel_bytes"] for n in ns]
