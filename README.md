@@ -1,5 +1,7 @@
 # CapWeave
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25366169.svg)](https://doi.org/10.5281/zenodo.25366169)
+
 **Decentralized, Sender-Constrained Cryptographic Capability Delegation & Cascade-Revocation Engine for Multi-Agent AI Systems**
 
 CapWeave enforces deterministic, model-independent authorization across multi-hop AI agent delegation DAGs using Ed25519 signature-chained capability tokens, holder-of-key Proof-of-Possession (PoP), privacy-preserving blinded caveat commitments, CISA-aligned separation of duties, split-safe DAG fan-out effect budgets, and instant O(depth) subtree cascade revocation via compact signed Revocation Epoch Lists (RELs).
@@ -69,6 +71,7 @@ If you use this repository in your work, please cite:
   author       = {Sushovan Mandal},
   title        = {CapWeave: Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade Revocation for Multi-Agent AI Systems},
   year         = {2026},
-  howpublished = {\url{https://github.com/sushovan-gh/cap-weave}}
+  howpublished = {\url{https://github.com/sushovan-gh/cap-weave}},
+  doi          = {10.5281/zenodo.25366169}
 }
 ```
