@@ -21,6 +21,10 @@ sql = ["duckdb>=1.0.0"]
 bench = ["duckdb>=1.0.0", "matplotlib>=3.8.0", "numpy>=1.26.0"]
 dev = ["pytest>=8.0.0", "duckdb>=1.0.0", "matplotlib>=3.8.0", "numpy>=1.26.0"]
 
+[project.urls]
+Homepage = "https://github.com/sushovan-gh/cap-weave"
+Repository = "https://github.com/sushovan-gh/cap-weave"
+
 [project.scripts]
 capweave = "capweave.cli:main"
 
