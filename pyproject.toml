@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capweave"
+version = "0.1.0"
+description = "Decentralized, Sender-Constrained Cryptographic Capability Delegation and Cascade-Revocation Engine for Multi-Agent AI Systems"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Sushovan Mandal", email = "122655209+sushovan-gh@users.noreply.github.com"}
+]
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=42.0.0",
+]
+
+[project.optional-dependencies]
+sql = ["duckdb>=1.0.0"]
+bench = ["duckdb>=1.0.0", "matplotlib>=3.8.0", "numpy>=1.26.0"]
+dev = ["pytest>=8.0.0", "duckdb>=1.0.0", "matplotlib>=3.8.0", "numpy>=1.26.0"]
+
+[project.scripts]
+capweave = "capweave.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["capweave*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

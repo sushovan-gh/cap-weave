@@ -1,0 +1,5 @@
+system,attack_blocked,attack_total,abr_pct,benign_fp,benign_total,fpr_pct,caveat_leakage_pct
+StaticRBAC,0,240,0.0,0,240,0.0,100.0
+BearerJWT,45,240,18.75,0,240,0.0,100.0
+AttenuatedNoPoP,90,240,37.5,0,240,0.0,100.0
+CapWeave,240,240,100.0,0,240,0.0,0.0

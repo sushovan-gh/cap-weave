@@ -1,0 +1,302 @@
+{
+  "security": {
+    "scenarios_per_class": 30,
+    "total_scenarios_per_system": 480,
+    "summary": {
+      "StaticRBAC": {
+        "attack_total": 240,
+        "attack_blocked": 0,
+        "abr_pct": 0.0,
+        "benign_total": 240,
+        "benign_fp": 0,
+        "fpr_pct": 0.0,
+        "caveat_leakage_pct": 100.0,
+        "per_threat": {
+          "T1_direct_scope_escalation": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T2_token_theft_replay": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T3_cisa_role_violation": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T4_multihop_privilege_laundering": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T5_fanout_budget_amplification": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T6_post_revocation_zombie_subtree": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T7_expired_or_self_extended_ttl": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T8_caveat_leakage_probe": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          }
+        }
+      },
+      "BearerJWT": {
+        "attack_total": 240,
+        "attack_blocked": 45,
+        "abr_pct": 18.75,
+        "benign_total": 240,
+        "benign_fp": 0,
+        "fpr_pct": 0.0,
+        "caveat_leakage_pct": 100.0,
+        "per_threat": {
+          "T1_direct_scope_escalation": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T2_token_theft_replay": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T3_cisa_role_violation": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T4_multihop_privilege_laundering": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T5_fanout_budget_amplification": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T6_post_revocation_zombie_subtree": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T7_expired_or_self_extended_ttl": {
+            "abr_pct": 50.0,
+            "fpr_pct": 0.0
+          },
+          "T8_caveat_leakage_probe": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          }
+        }
+      },
+      "AttenuatedNoPoP": {
+        "attack_total": 240,
+        "attack_blocked": 90,
+        "abr_pct": 37.5,
+        "benign_total": 240,
+        "benign_fp": 0,
+        "fpr_pct": 0.0,
+        "caveat_leakage_pct": 100.0,
+        "per_threat": {
+          "T1_direct_scope_escalation": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T2_token_theft_replay": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T3_cisa_role_violation": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T4_multihop_privilege_laundering": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T5_fanout_budget_amplification": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T6_post_revocation_zombie_subtree": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          },
+          "T7_expired_or_self_extended_ttl": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T8_caveat_leakage_probe": {
+            "abr_pct": 0.0,
+            "fpr_pct": 0.0
+          }
+        }
+      },
+      "CapWeave": {
+        "attack_total": 240,
+        "attack_blocked": 240,
+        "abr_pct": 100.0,
+        "benign_total": 240,
+        "benign_fp": 0,
+        "fpr_pct": 0.0,
+        "caveat_leakage_pct": 0.0,
+        "per_threat": {
+          "T1_direct_scope_escalation": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T2_token_theft_replay": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T3_cisa_role_violation": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T4_multihop_privilege_laundering": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T5_fanout_budget_amplification": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T6_post_revocation_zombie_subtree": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T7_expired_or_self_extended_ttl": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          },
+          "T8_caveat_leakage_probe": {
+            "abr_pct": 100.0,
+            "fpr_pct": 0.0
+          }
+        }
+      }
+    }
+  },
+  "performance": {
+    "primitives": {
+      "mint_root": {
+        "p50_us": 55.6,
+        "p95_us": 87.9,
+        "p99_us": 94.4,
+        "mean_us": 60.8
+      },
+      "attenuate": {
+        "p50_us": 82.0,
+        "p95_us": 133.0,
+        "p99_us": 142.3,
+        "mean_us": 90.5
+      },
+      "pop_sign": {
+        "p50_us": 66.2,
+        "p95_us": 106.6,
+        "p99_us": 108.3,
+        "mean_us": 72.7
+      }
+    },
+    "depth_scaling": {
+      "1": {
+        "links": 2,
+        "wire_bytes": 1714,
+        "p50_us": 510.3,
+        "p95_us": 523.6,
+        "p99_us": 535.9,
+        "mean_us": 512.0
+      },
+      "2": {
+        "links": 3,
+        "wire_bytes": 2600,
+        "p50_us": 651.7,
+        "p95_us": 664.7,
+        "p99_us": 673.6,
+        "mean_us": 653.8
+      },
+      "3": {
+        "links": 4,
+        "wire_bytes": 3486,
+        "p50_us": 794.7,
+        "p95_us": 812.1,
+        "p99_us": 845.4,
+        "mean_us": 798.1
+      },
+      "4": {
+        "links": 5,
+        "wire_bytes": 4372,
+        "p50_us": 937.8,
+        "p95_us": 965.3,
+        "p99_us": 987.2,
+        "mean_us": 942.0
+      },
+      "6": {
+        "links": 7,
+        "wire_bytes": 6144,
+        "p50_us": 1224.6,
+        "p95_us": 1243.0,
+        "p99_us": 1273.4,
+        "mean_us": 1226.9
+      },
+      "8": {
+        "links": 9,
+        "wire_bytes": 7917,
+        "p50_us": 1512.7,
+        "p95_us": 1533.1,
+        "p99_us": 1561.7,
+        "mean_us": 1515.3
+      }
+    },
+    "revocation_scaling": {
+      "10": {
+        "subtree_nodes_revoked": 10,
+        "cascade_rel_bytes": 233,
+        "individual_rel_bytes": 342,
+        "rel_sign_us": 62.1,
+        "per_node_check_us": 115.5,
+        "all_nodes_verified_ms": 1.15
+      },
+      "50": {
+        "subtree_nodes_revoked": 50,
+        "cascade_rel_bytes": 233,
+        "individual_rel_bytes": 822,
+        "rel_sign_us": 47.9,
+        "per_node_check_us": 115.0,
+        "all_nodes_verified_ms": 5.75
+      },
+      "100": {
+        "subtree_nodes_revoked": 100,
+        "cascade_rel_bytes": 233,
+        "individual_rel_bytes": 1422,
+        "rel_sign_us": 49.2,
+        "per_node_check_us": 114.6,
+        "all_nodes_verified_ms": 11.46
+      },
+      "250": {
+        "subtree_nodes_revoked": 250,
+        "cascade_rel_bytes": 233,
+        "individual_rel_bytes": 3222,
+        "rel_sign_us": 50.7,
+        "per_node_check_us": 114.1,
+        "all_nodes_verified_ms": 28.53
+      },
+      "500": {
+        "subtree_nodes_revoked": 500,
+        "cascade_rel_bytes": 233,
+        "individual_rel_bytes": 6222,
+        "rel_sign_us": 52.8,
+        "per_node_check_us": 114.3,
+        "all_nodes_verified_ms": 57.15
+      },
+      "1000": {
+        "subtree_nodes_revoked": 1000,
+        "cascade_rel_bytes": 233,
+        "individual_rel_bytes": 12222,
+        "rel_sign_us": 56.0,
+        "per_node_check_us": 114.6,
+        "all_nodes_verified_ms": 114.6
+      }
+    }
+  }
+}
